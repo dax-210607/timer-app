@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ============================================================
+       META & PAGE CONFIGURATION
+       ============================================================ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Multi-Mode Productivity Timer — Pomodoro, Stopwatch, and Countdown in a sleek glassmorphism interface." />
+  <title>Productivity Timer — Pomodoro · Stopwatch · Countdown</title>
+
+  <!-- Google Fonts — Inter for clean, modern typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============================================================
+       LOGIN SCREEN OVERLAY
+       Full-viewport overlay that blocks access to the main app
+       until the user authenticates.  Hidden once a valid session
+       exists in localStorage.
+       ============================================================ -->
+  <div id="login-screen">
+    <div class="login-card">
+      <!-- Header -->
+      <h1 class="login-title">Productivity Workspace</h1>
+      <p class="login-subtitle">Sign in to access your timer suite</p>
+
+      <!-- Login Form -->
+      <form id="login-form" autocomplete="off">
+        <!-- Username field -->
+        <div class="login-field">
+          <label for="login-username">Username</label>
+          <input
+            type="text"
+            id="login-username"
+            placeholder="Enter your username"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <!-- Password field -->
+        <div class="login-field">
+          <label for="login-password">Password</label>
+          <input
+            type="password"
+            id="login-password"
+            placeholder="Enter your password"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <!-- Error message placeholder — filled dynamically by JS -->
+        <div id="login-error"></div>
+
+        <!-- Submit button -->
+        <button type="submit" id="login-submit-btn">Sign In →</button>
+      </form>
+
+      <!-- Toggle link to switch between Sign In and Sign Up -->
+      <p class="login-toggle">
+        Don't have an account?
+        <a href="#" id="toggle-signup" onclick="toggleAuthMode(event)">Create one</a>
+      </p>
+
+      <!-- ============================================================
+           SIGN-UP FORM (hidden by default)
+           ============================================================ -->
+      <form id="signup-form" class="hidden" autocomplete="off">
+        <div class="login-field">
+          <label for="signup-username">Choose Username</label>
+          <input
+            type="text"
+            id="signup-username"
+            placeholder="Pick a username"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="login-field">
+          <label for="signup-password">Choose Password</label>
+          <input
+            type="password"
+            id="signup-password"
+            placeholder="Create a password"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="login-field">
+          <label for="signup-confirm">Confirm Password</label>
+          <input
+            type="password"
+            id="signup-confirm"
+            placeholder="Re-enter your password"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <!-- Error / success message for sign-up -->
+        <div id="signup-error"></div>
+
+        <button type="submit" id="signup-submit-btn">Create Account →</button>
+      </form>
+
+      <!-- Toggle link back to Sign In -->
+      <p id="signup-toggle-back" class="login-toggle hidden">
+        Already have an account?
+        <a href="#" onclick="toggleAuthMode(event)">Sign in</a>
+      </p>
+
+      <!-- Hint for the demo credentials -->
+      <p id="login-hint-text" class="login-hint">Demo: <strong>admin</strong> / <strong>password123</strong></p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       APP WRAPPER
+       Wraps the entire productivity workspace (nav + panels +
+       footer).  Gets the .app-locked class while the login overlay
+       is visible, which applies a blur + dim filter.
+       ============================================================ -->
+  <div id="app-wrapper" class="app-locked">
+
+  <!-- ============================================================
+       GLOBAL NAVIGATION BAR
+       Allows the user to switch between the three timer modes.
+       Only ONE mode panel is visible at a time.
+       ============================================================ -->
+  <nav id="main-nav">
+    <div class="nav-inner">
+      <!-- Logo / Branding -->
+      <span class="nav-brand">⏱ TimerSuite</span>
+
+      <!-- Mode-switching buttons — Pomodoro is active by default -->
+      <div class="nav-buttons">
+        <button id="nav-pomodoro" class="nav-btn active" onclick="switchMode('pomodoro')">
+          <span class="nav-icon">🍅</span>
+          Pomodoro
+        </button>
+        <button id="nav-stopwatch" class="nav-btn" onclick="switchMode('stopwatch')">
+          <span class="nav-icon">⏱</span>
+          Stopwatch
+        </button>
+        <button id="nav-countdown" class="nav-btn" onclick="switchMode('countdown')">
+          <span class="nav-icon">⏳</span>
+          Countdown
+        </button>
+
+        <!-- Logout button — clears localStorage session and reloads -->
+        <button id="logout-btn" class="nav-btn nav-btn-logout" onclick="handleLogout()">
+          🚪 Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       MAIN CONTENT WRAPPER
+       Houses all three mode panels inside a centred container.
+       ============================================================ -->
+  <main id="app-container">
+
+    <!-- ========================================================
+         PANEL 1 — POMODORO TIMER
+         Visible by default (no "hidden" class).
+         ======================================================== -->
+    <section id="panel-pomodoro" class="mode-panel">
+      <div class="panel-card">
+
+        <!-- Status label — shows current phase (Focus / Rest) -->
+        <p id="pomodoro-status" class="status-label">Focus Time</p>
+
+        <!-- Giant timer readout -->
+        <h1 id="pomodoro-display" class="timer-display">25:00</h1>
+
+        <!-- ---- Slider Controls ---- -->
+        <div class="slider-group">
+          <!-- Focus Duration Slider (1–60 minutes, default 25) -->
+          <div class="slider-row">
+            <label for="focus-slider">Focus Duration</label>
+            <input
+              type="range"
+              id="focus-slider"
+              min="1"
+              max="60"
+              value="25"
+              oninput="updateFocusLabel(this.value)"
+            />
+            <span id="focus-value" class="slider-val">25 min</span>
+          </div>
+
+          <!-- Rest Duration Slider (1–30 minutes, default 5) -->
+          <div class="slider-row">
+            <label for="rest-slider">Rest Duration</label>
+            <input
+              type="range"
+              id="rest-slider"
+              min="1"
+              max="30"
+              value="5"
+              oninput="updateRestLabel(this.value)"
+            />
+            <span id="rest-value" class="slider-val">5 min</span>
+          </div>
+        </div>
+
+        <!-- ---- Control Buttons ---- -->
+        <div class="btn-row">
+          <button id="pomo-start" class="ctrl-btn btn-start" onclick="pomoStart()">▶ Start</button>
+          <button id="pomo-stop" class="ctrl-btn btn-stop" onclick="pomoStop()">⏸ Stop</button>
+          <button id="pomo-reset" class="ctrl-btn btn-reset" onclick="pomoReset()">↺ Reset</button>
+        </div>
+
+        <!-- ============================================================
+             ANALYTICS & ACTIVITY DASHBOARD
+             Tracks productivity milestones and draws a monthly heatmap.
+             Positioned between control buttons and the task checklist.
+             ============================================================ -->
+        <div id="pomodoro-analytics">
+
+          <!-- Numeric stat counters — 3-column flex row -->
+          <div class="analytics-stats">
+            <div class="stat-card">
+              <span class="stat-number" id="stat-hours">0.0</span>
+              <span class="stat-label">Focus Hours</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-number" id="stat-cycles">0</span>
+              <span class="stat-label">Cycles Done</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-number" id="stat-tasks">0</span>
+              <span class="stat-label">Tasks Done</span>
+            </div>
+          </div>
+
+          <!-- Monthly Focus Intensity Heatmap -->
+          <div class="heatmap-section">
+            <h4 class="heatmap-title">📊 Monthly Focus Intensity</h4>
+            <div id="pomo-heatmap-grid">
+              <!-- Day blocks are generated dynamically by JS -->
+            </div>
+            <!-- Intensity legend -->
+            <div class="heatmap-legend">
+              <span class="legend-label">Less</span>
+              <div class="legend-block heat-0"></div>
+              <div class="legend-block heat-1"></div>
+              <div class="legend-block heat-2"></div>
+              <div class="legend-block heat-3"></div>
+              <span class="legend-label">More</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ---- Task Checklist Component ---- -->
+        <div class="todo-box">
+          <h3 class="todo-title">📝 Task Checklist</h3>
+          <div class="todo-input-row">
+            <input
+              type="text"
+              id="todo-input"
+              placeholder="Add a task…"
+              onkeydown="if(event.key==='Enter') addTodo()"
+            />
+            <button id="todo-add-btn" class="ctrl-btn btn-start" onclick="addTodo()">+ Add</button>
+          </div>
+          <!-- Dynamic task list — items appended via JS -->
+          <ul id="todo-list"></ul>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================
+         PANEL 2 — STOPWATCH
+         Hidden by default.
+         ======================================================== -->
+    <section id="panel-stopwatch" class="mode-panel hidden">
+      <div class="panel-card">
+
+        <!-- Status label -->
+        <p class="status-label">Stopwatch</p>
+
+        <!-- Timer readout — MM:SS.cs (centiseconds) -->
+        <h1 id="stopwatch-display" class="timer-display">00:00.00</h1>
+
+        <!-- ---- Control Buttons ---- -->
+        <div class="btn-row">
+          <button id="stop-start" class="ctrl-btn btn-start" onclick="swStart()">▶ Start</button>
+          <button id="stop-stop" class="ctrl-btn btn-stop" onclick="swStop()">⏸ Stop</button>
+          <button id="stop-lap" class="ctrl-btn btn-lap" onclick="swLap()">🏁 Lap</button>
+          <button id="stop-reset" class="ctrl-btn btn-reset" onclick="swReset()">↺ Reset</button>
+        </div>
+
+        <!-- ---- Lap List Component ---- -->
+        <div class="laps-box">
+          <h3 class="todo-title">🏁 Lap Times</h3>
+          <div class="laps-scroll">
+            <ol id="laps-list"></ol>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================
+         PANEL 3 — COUNTDOWN TIMER
+         Hidden by default.
+         ======================================================== -->
+    <section id="panel-countdown" class="mode-panel hidden">
+      <div class="panel-card">
+
+        <!-- Status label -->
+        <p id="countdown-status" class="status-label">Countdown Timer</p>
+
+        <!-- Giant timer readout -->
+        <h1 id="countdown-display" class="timer-display">10:00</h1>
+
+        <!-- ---- Slider Control ---- -->
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="countdown-slider">Duration</label>
+            <input
+              type="range"
+              id="countdown-slider"
+              min="1"
+              max="120"
+              value="10"
+              oninput="updateCountdownLabel(this.value)"
+            />
+            <span id="countdown-value" class="slider-val">10 min</span>
+          </div>
+        </div>
+
+        <!-- ---- Control Buttons ---- -->
+        <div class="btn-row">
+          <button id="count-start" class="ctrl-btn btn-start" onclick="cdStart()">▶ Start</button>
+          <button id="count-stop" class="ctrl-btn btn-stop" onclick="cdStop()">⏸ Stop</button>
+          <button id="count-reset" class="ctrl-btn btn-reset" onclick="cdReset()">↺ Reset</button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer id="app-footer">
+    <p>Built with ☕ &amp; focus — <strong>TimerSuite</strong> © 2026</p>
+  </footer>
+
+  </div><!-- /app-wrapper -->
+
+  <!-- Main Script — loaded after the DOM so elements exist -->
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,1044 @@
+/* =============================================================
+   STYLE.CSS — Multi-Mode Productivity Timer
+   Design System: Dark Glassmorphism with per-mode color palettes
+   + Login Screen: Bright editorial Beige / Rosy-brown overlay
+   ============================================================= */
+
+/* =============================================================
+   1. CSS CUSTOM PROPERTIES (Design Tokens)
+   ----------------------------------------------------------
+   These variables are the single source of truth for all colors.
+   They default to the POMODORO (green) palette and are swapped
+   dynamically by JavaScript when the user changes modes.
+   ============================================================= */
+:root {
+  /* --- Color Tokens (default = Pomodoro / Green) --- */
+  --bg-main:       #071E07;   /* Deep Dark Green          */
+  --bg-card:       #0D330E;   /* Pakistan Green            */
+  --accent-color:  #6E8649;   /* Reseda Green highlight    */
+  --text-primary:  #E8F0E4;   /* Soft off-white for text   */
+
+  /* --- Shared Layout Tokens --- */
+  --radius:        16px;
+  --card-blur:     18px;
+  --transition-speed: 0.5s;
+
+  /* --- Typography --- */
+  --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* =============================================================
+   2. GLOBAL RESET & BASE STYLES
+   ============================================================= */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;               /* 1rem = 16px baseline       */
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-main);
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Smooth background morph when switching modes */
+  transition: background-color var(--transition-speed) ease,
+              color var(--transition-speed) ease;
+}
+
+/* =============================================================
+   3. UTILITY — HIDDEN CLASS
+   ----------------------------------------------------------
+   Applied to panels that aren't currently active so only one
+   mode is visible at a time.  `!important` guarantees override.
+   ============================================================= */
+.hidden {
+  display: none !important;
+}
+
+/* =============================================================
+   4. NAVIGATION BAR
+   ============================================================= */
+#main-nav {
+  width: 100%;
+  padding: 16px 24px;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Brand / Logo text */
+.nav-brand {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--accent-color);
+  transition: color var(--transition-speed) ease;
+}
+
+/* Button group */
+.nav-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* Individual nav button */
+.nav-btn {
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;          /* Pill shape                */
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background var(--transition-speed) ease,
+              border-color var(--transition-speed) ease,
+              transform 0.2s ease,
+              box-shadow 0.3s ease;
+}
+
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+/* Active state — the currently selected mode button */
+.nav-btn.active {
+  background: var(--accent-color);
+  color: #fff;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 20px rgba(110, 134, 73, 0.35);
+  transition: background var(--transition-speed) ease,
+              border-color var(--transition-speed) ease,
+              box-shadow var(--transition-speed) ease;
+}
+
+/* Emoji icon inside nav buttons */
+.nav-icon {
+  margin-right: 4px;
+}
+
+/* =============================================================
+   5. MAIN CONTAINER
+   ============================================================= */
+#app-container {
+  flex: 1;                       /* Push footer to bottom      */
+  width: 100%;
+  max-width: 580px;
+  padding: 40px 20px 32px;
+}
+
+/* =============================================================
+   6. PANEL CARD — The glassmorphism card each mode lives in
+   ============================================================= */
+.panel-card {
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius);
+  padding: 40px 32px;
+  backdrop-filter: blur(var(--card-blur));
+  -webkit-backdrop-filter: blur(var(--card-blur));
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45),
+              inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Smooth morph on mode switch */
+  transition: background-color var(--transition-speed) ease,
+              border-color var(--transition-speed) ease,
+              box-shadow var(--transition-speed) ease;
+  text-align: center;
+}
+
+/* =============================================================
+   7. STATUS LABEL (e.g., "Focus Time", "Stopwatch")
+   ============================================================= */
+.status-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  color: var(--accent-color);
+  margin-bottom: 8px;
+  transition: color var(--transition-speed) ease;
+}
+
+/* =============================================================
+   8. TIMER DISPLAY — The giant clock readout
+   ============================================================= */
+.timer-display {
+  font-size: 5.5rem;
+  font-weight: 900;
+  letter-spacing: -3px;
+  line-height: 1.1;
+  margin-bottom: 28px;
+  color: var(--text-primary);
+  text-shadow: 0 0 30px rgba(255, 255, 255, 0.06);
+  /* Tabular numbers prevent layout shift as digits change */
+  font-variant-numeric: tabular-nums;
+  transition: color var(--transition-speed) ease;
+}
+
+/* =============================================================
+   9. SLIDER GROUP
+   ============================================================= */
+.slider-group {
+  margin-bottom: 28px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.slider-row label {
+  flex: 0 0 130px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* --- Range Slider Track Styling --- */
+.slider-row input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+/* Thumb (the draggable handle) — WebKit */
+.slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.slider-row input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  box-shadow: 0 0 14px var(--accent-color);
+}
+
+/* Thumb — Firefox */
+.slider-row input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  cursor: grab;
+}
+
+/* Slider value label */
+.slider-val {
+  flex: 0 0 60px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-color);
+  text-align: right;
+  transition: color var(--transition-speed) ease;
+}
+
+/* =============================================================
+   10. CONTROL BUTTONS
+   ============================================================= */
+.btn-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.ctrl-btn {
+  font-family: var(--font-main);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 12px 26px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.15s ease,
+              box-shadow 0.25s ease,
+              background 0.3s ease;
+}
+
+.ctrl-btn:hover {
+  transform: translateY(-2px);
+}
+
+.ctrl-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Start — vivid accent */
+.btn-start {
+  background: var(--accent-color);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+}
+
+.btn-start:hover {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Stop — muted dark */
+.btn-stop {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.btn-stop:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Lap — similar to stop but slightly different accent */
+.btn-lap {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent-color);
+  border: 1px solid var(--accent-color);
+}
+
+.btn-lap:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Reset — subtle ghost */
+.btn-reset {
+  background: rgba(255, 80, 80, 0.12);
+  color: #ff8888;
+  border: 1px solid rgba(255, 80, 80, 0.2);
+}
+
+.btn-reset:hover {
+  background: rgba(255, 80, 80, 0.22);
+}
+
+/* =============================================================
+   11. TODO / TASK CHECKLIST
+   ============================================================= */
+.todo-box {
+  text-align: left;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 24px;
+}
+
+.todo-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: var(--accent-color);
+  transition: color var(--transition-speed) ease;
+}
+
+.todo-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.todo-input-row input[type="text"] {
+  flex: 1;
+  font-family: var(--font-main);
+  font-size: 0.9rem;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.todo-input-row input[type="text"]:focus {
+  border-color: var(--accent-color);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.todo-input-row input[type="text"]::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* Task list */
+#todo-list {
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Individual task item */
+#todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.9rem;
+  transition: background 0.2s ease, opacity 0.3s ease;
+  animation: fadeSlideIn 0.3s ease both;
+}
+
+#todo-list li:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Checkbox inside task item */
+#todo-list li input[type="checkbox"] {
+  accent-color: var(--accent-color);
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+/* Task text */
+#todo-list li .todo-text {
+  flex: 1;
+  transition: opacity 0.3s ease;
+}
+
+/* Completed task — strike-through + dim */
+#todo-list li.completed .todo-text {
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+
+/* Delete button on each task */
+#todo-list li .todo-delete {
+  font-size: 1rem;
+  background: none;
+  border: none;
+  color: #ff6b6b;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+#todo-list li:hover .todo-delete {
+  opacity: 1;
+}
+
+#todo-list li .todo-delete:hover {
+  transform: scale(1.25);
+}
+
+/* =============================================================
+   11b. ANALYTICS & ACTIVITY DASHBOARD
+   ----------------------------------------------------------
+   Stat counters + monthly heatmap grid, positioned inside
+   the Pomodoro panel between the control buttons and the
+   task checklist.
+   ============================================================= */
+
+/* --- Analytics wrapper --- */
+#pomodoro-analytics {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 24px 0;
+  margin-bottom: 24px;
+}
+
+/* --- Stat Counter Row (3-column flex) --- */
+.analytics-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 0.3s ease;
+}
+
+.stat-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stat-number {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--accent-color);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--transition-speed) ease;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* --- Heatmap Section --- */
+.heatmap-section {
+  text-align: center;
+}
+
+.heatmap-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-color);
+  margin-bottom: 12px;
+  transition: color var(--transition-speed) ease;
+}
+
+/* --- Heatmap Grid (7 columns = days of the week) --- */
+#pomo-heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  max-width: 250px;
+  margin: 10px auto;
+}
+
+/* Each day block in the grid */
+.heat-day {
+  aspect-ratio: 1 / 1;           /* Perfect square            */
+  border-radius: 3px;
+  transition: background 0.3s ease, transform 0.15s ease;
+  cursor: default;
+  position: relative;
+}
+
+.heat-day:hover {
+  transform: scale(1.3);
+  z-index: 2;
+}
+
+/* --- 4 Intensity Levels (Pomodoro Green Palette) --- */
+
+/* Level 0: No focus — translucent base */
+.heat-0 {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Level 1: Light focus (< 1 hour) — muted accent tint */
+.heat-1 {
+  background: rgba(110, 134, 73, 0.3);   /* Reseda Green @ 30% */
+}
+
+/* Level 2: Medium focus (1–3 hours) — mid-tier accent */
+.heat-2 {
+  background: rgba(110, 134, 73, 0.6);   /* Reseda Green @ 60% */
+}
+
+/* Level 3: High focus (3+ hours) — full brightness accent */
+.heat-3 {
+  background: #477023;                    /* Fern Green (solid) */
+}
+
+/* --- Heatmap Legend --- */
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.legend-label {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.4);
+  margin: 0 2px;
+}
+
+.legend-block {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+/* =============================================================
+   12. LAPS LIST (Stopwatch)
+   ============================================================= */
+.laps-box {
+  text-align: left;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 24px;
+}
+
+.laps-scroll {
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+#laps-list {
+  list-style: none;
+  counter-reset: lap-counter;    /* CSS counter for numbering  */
+}
+
+#laps-list li {
+  counter-increment: lap-counter;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  animation: fadeSlideIn 0.3s ease both;
+}
+
+/* Lap number badge */
+#laps-list li::before {
+  content: "#" counter(lap-counter);
+  font-weight: 800;
+  color: var(--accent-color);
+  min-width: 36px;
+  transition: color var(--transition-speed) ease;
+}
+
+/* =============================================================
+   13. FOOTER
+   ============================================================= */
+#app-footer {
+  width: 100%;
+  text-align: center;
+  padding: 20px 16px;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.3);
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+/* =============================================================
+   14. ANIMATIONS
+   ============================================================= */
+
+/* Fade-slide-in for new list items */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Gentle pulse for the timer when running (applied via JS) */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.75; }
+}
+
+.timer-running {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* =============================================================
+   15. SCROLLBAR CUSTOMISATION (WebKit)
+   ============================================================= */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* =============================================================
+   16. LOGIN SCREEN OVERLAY
+   ----------------------------------------------------------
+   A bright, high-end, editorial wall that blocks the app
+   until the user authenticates.
+
+   Palette (from image_3.png, bright tones only):
+     Beige:          #F7F4D5
+     Rosy brown:     #D3968C
+     Midnight green: #105666  (text / labels)
+     Dark rose:      #B5655B  (error messages)
+   ============================================================= */
+
+/* --- Full-viewport overlay --- */
+#login-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;                 /* Above everything including nav */
+
+  /* Deep green background matching Pomodoro theme */
+  background: radial-gradient(circle at top, #163216 0%, #0e1e0e 100%);
+
+  /* Centre the card both axes */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  /* Smooth fade-out transition when login succeeds */
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+/* When JS marks the login as complete, apply this class to fade out */
+#login-screen.login-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;          /* Let clicks pass through */
+}
+
+/* --- Login Form Card --- */
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 48px 36px 40px;
+  background: #163216;           /* Toned down Pakistan Green */
+  border-radius: 20px;
+  border: 1px solid rgba(117, 141, 84, 0.2);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4),
+              0 2px 8px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  animation: loginCardIn 0.6s ease both;
+}
+
+/* Slide-up entrance for the card */
+@keyframes loginCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --- Title & Subtitle --- */
+.login-title {
+  font-family: var(--font-main);
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #E8F0E4;                /* Soft green-white */
+  margin-bottom: 6px;
+}
+
+.login-subtitle {
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: rgba(232, 240, 228, 0.7); /* Muted soft white */
+  margin-bottom: 32px;
+}
+
+/* --- Form Fields --- */
+.login-field {
+  text-align: left;
+  margin-bottom: 18px;
+}
+
+.login-field label {
+  display: block;
+  font-family: var(--font-main);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #E8F0E4;                /* Soft green-white labels */
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin-bottom: 6px;
+}
+
+.login-field input {
+  width: 100%;
+  font-family: var(--font-main);
+  font-size: 0.95rem;
+  padding: 12px 16px;
+  border: 1.5px solid rgba(117, 141, 84, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #E8F0E4;                /* Soft green-white text */
+  outline: none;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.login-field input::placeholder {
+  color: rgba(232, 240, 228, 0.3); /* Dimmed soft white */
+}
+
+/* Focus ring uses Reseda green accent */
+.login-field input:focus {
+  border-color: #758d54;
+  box-shadow: 0 0 0 3px rgba(117, 141, 84, 0.2);
+}
+
+/* --- Submit Button --- */
+#login-submit-btn {
+  width: 100%;
+  font-family: var(--font-main);
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 14px 24px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 12px;
+  background: #758d54;           /* Reseda green accent */
+  color: #fff;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 16px rgba(117, 141, 84, 0.25);
+  transition: background 0.3s ease, transform 0.15s ease,
+              box-shadow 0.25s ease;
+}
+
+#login-submit-btn:hover {
+  background: #8fa86d;           /* Lighter reseda green */
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(117, 141, 84, 0.35);
+}
+
+#login-submit-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* --- Error Message --- */
+#login-error {
+  min-height: 20px;              /* Reserve space to prevent layout shift */
+  font-family: var(--font-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #E87A7A;                /* Soft pastel red */
+  margin-bottom: 4px;
+  text-align: center;
+  transition: opacity 0.3s ease;
+}
+
+/* --- Demo Hint --- */
+.login-hint {
+  font-family: var(--font-main);
+  font-size: 0.75rem;
+  color: rgba(232, 240, 228, 0.5);
+  margin-top: 20px;
+}
+
+.login-hint strong {
+  color: #E8F0E4;
+}
+
+/* --- Toggle between Sign In / Sign Up --- */
+.login-toggle {
+  font-family: var(--font-main);
+  font-size: 0.82rem;
+  color: rgba(232, 240, 228, 0.5);
+  margin-top: 16px;
+  margin-bottom: 4px;
+}
+
+.login-toggle a {
+  color: #758d54;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.login-toggle a:hover {
+  color: #8fa86d;
+  text-decoration: underline;
+}
+
+/* Sign-up form uses same submit button style */
+#signup-submit-btn {
+  width: 100%;
+  font-family: var(--font-main);
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 14px 24px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 12px;
+  background: #758d54;
+  color: #fff;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 16px rgba(117, 141, 84, 0.25);
+  transition: background 0.3s ease, transform 0.15s ease,
+              box-shadow 0.25s ease;
+}
+
+#signup-submit-btn:hover {
+  background: #8fa86d;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(117, 141, 84, 0.35);
+}
+
+#signup-submit-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Sign-up error/success message */
+#signup-error {
+  min-height: 20px;
+  font-family: var(--font-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #E87A7A;
+  margin-bottom: 4px;
+  text-align: center;
+  transition: opacity 0.3s ease;
+}
+
+#signup-error.success-msg {
+  color: #758d54;                /* Reseda green tint for success */
+}
+
+/* =============================================================
+   17. APP WRAPPER & LOCKED STATE
+   ----------------------------------------------------------
+   Wraps the entire app. Handles flex centering for the main
+   timer container. While the login overlay is visible, the 
+   .app-locked class adds a blur and dim filter.
+   ============================================================= */
+#app-wrapper {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.app-locked {
+  filter: blur(6px) brightness(0.7);
+  pointer-events: none;          /* Prevent any interaction */
+  user-select: none;
+  transition: filter 0.5s ease;
+}
+
+/* =============================================================
+   18. LOGOUT BUTTON (nav bar)
+   ============================================================= */
+.nav-btn-logout {
+  background: rgba(255, 80, 80, 0.1) !important;
+  color: #ff8888 !important;
+  border-color: rgba(255, 80, 80, 0.2) !important;
+  margin-left: 6px;
+}
+
+.nav-btn-logout:hover {
+  background: rgba(255, 80, 80, 0.22) !important;
+}
+
+/* =============================================================
+   19. RESPONSIVE ADJUSTMENTS
+   ============================================================= */
+@media (max-width: 600px) {
+  .timer-display {
+    font-size: 3.6rem;
+  }
+
+  .panel-card {
+    padding: 28px 18px;
+  }
+
+  .nav-inner {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .nav-buttons {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    flex: 1;
+    padding: 10px 10px;
+    font-size: 0.78rem;
+  }
+
+  .slider-row {
+    flex-wrap: wrap;
+  }
+
+  .slider-row label {
+    flex: 0 0 100%;
+    margin-bottom: 2px;
+  }
+
+  /* Login card responsive */
+  .login-card {
+    margin: 0 16px;
+    padding: 36px 24px 32px;
+  }
+
+  .login-title {
+    font-size: 1.3rem;
+  }
+
+  /* Analytics responsive */
+  .analytics-stats {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #pomo-heatmap-grid {
+    max-width: 200px;
+  }
+}
